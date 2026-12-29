@@ -1,5 +1,6 @@
 ﻿using Openize.Heic.Decoder;
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Globalization;
@@ -27,6 +28,7 @@ internal class Program
 
         InitializeDecoders();
 
+        var stopwatch = Stopwatch.StartNew();
         var completed = 0;
         var converted = 0;
         var failed = new ConcurrentBag<(string FilePath, string Error, string? MovedTo)>();
@@ -50,8 +52,10 @@ internal class Program
             }
         });
 
+        stopwatch.Stop();
+
         Console.ForegroundColor = ConsoleColor.Blue;
-        Console.WriteLine($"Converting done. Converted {converted} of {heicFiles.Count}.");
+        Console.WriteLine($"Converting done in {stopwatch.Elapsed.TotalSeconds:F1}s. Converted {converted} of {heicFiles.Count}.");
         Console.ResetColor();
 
         if (!failed.IsEmpty)
