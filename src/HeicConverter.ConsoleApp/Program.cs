@@ -69,8 +69,6 @@ internal class Program
             }
             Console.ResetColor();
         }
-
-        Console.ReadLine();
     }
 
     private static void ConvertFile(string filePath, string directory, double ratio, string prefix, int number)
