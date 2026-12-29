@@ -1,4 +1,5 @@
 ﻿using Openize.Heic.Decoder;
+using System.Collections.Concurrent;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.Globalization;
@@ -27,6 +28,8 @@ internal class Program
         InitializeDecoders();
 
         var completed = 0;
+        var converted = 0;
+        var failed = new ConcurrentBag<(string FilePath, string Error, string? MovedTo)>();
         var parallelOptions = new ParallelOptions
         {
             MaxDegreeOfParallelism = Math.Min(Environment.ProcessorCount, 4)
@@ -35,12 +38,33 @@ internal class Program
         Parallel.ForEach(heicFiles, parallelOptions, filePath =>
         {
             var number = Interlocked.Increment(ref completed);
-            ConvertFile(filePath, directory, ratio, prefix, number);
+            try
+            {
+                ConvertFile(filePath, directory, ratio, prefix, number);
+                Interlocked.Increment(ref converted);
+            }
+            catch (Exception ex)
+            {
+                var movedTo = MoveToFailedDirectory(filePath, directory);
+                failed.Add((filePath, ex.Message, movedTo));
+            }
         });
 
         Console.ForegroundColor = ConsoleColor.Blue;
-        Console.WriteLine($"Converting done.");
+        Console.WriteLine($"Converting done. Converted {converted} of {heicFiles.Count}.");
         Console.ResetColor();
+
+        if (!failed.IsEmpty)
+        {
+            Console.ForegroundColor = ConsoleColor.Red;
+            Console.WriteLine($"Failed: {failed.Count}");
+            foreach (var item in failed.OrderBy(x => x.FilePath, StringComparer.OrdinalIgnoreCase))
+            {
+                var location = item.MovedTo is null ? "left in place" : $"moved to {item.MovedTo}";
+                Console.WriteLine($"  - {Path.GetFileName(item.FilePath)}: {item.Error} ({location})");
+            }
+            Console.ResetColor();
+        }
 
         Console.ReadLine();
     }
@@ -66,7 +90,44 @@ internal class Program
 
         using var resizedBitmap = new Bitmap(myBitmap, (int)(ratio * myBitmap.Width), (int)(ratio * myBitmap.Height));
 
-        resizedBitmap.Save(newFilePath, ImageFormat.Png);
+        var tempFilePath = newFilePath + ".tmp";
+        try
+        {
+            resizedBitmap.Save(tempFilePath, ImageFormat.Png);
+            File.Move(tempFilePath, newFilePath, overwrite: true);
+        }
+        catch
+        {
+            if (File.Exists(tempFilePath))
+            {
+                File.Delete(tempFilePath);
+            }
+            throw;
+        }
+    }
+
+    private static string? MoveToFailedDirectory(string filePath, string directory)
+    {
+        try
+        {
+            var failedDirectory = Path.Combine(directory, "failed");
+            Directory.CreateDirectory(failedDirectory);
+
+            var destination = Path.Combine(failedDirectory, Path.GetFileName(filePath));
+            if (File.Exists(destination))
+            {
+                var name = Path.GetFileNameWithoutExtension(filePath);
+                var extension = Path.GetExtension(filePath);
+                destination = Path.Combine(failedDirectory, $"{name}_{Guid.NewGuid():N}{extension}");
+            }
+
+            File.Move(filePath, destination);
+            return destination;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     private static void InitializeDecoders()
