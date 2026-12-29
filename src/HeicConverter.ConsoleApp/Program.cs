@@ -76,6 +76,18 @@ internal class Program
             Console.WriteLine($"{number}. Converting {filePath}...");
         }
 
+        var fileName = Path.GetFileNameWithoutExtension(filePath);
+        if (IsJpeg(filePath))
+        {
+            var jpgFilePath = Path.Combine(directory, $"{prefix}_{fileName}.jpg");
+            File.Move(filePath, jpgFilePath, overwrite: true);
+            lock (Console.Out)
+            {
+                Console.WriteLine($"   {Path.GetFileName(filePath)} is actually a JPEG; renamed to {Path.GetFileName(jpgFilePath)}.");
+            }
+            return;
+        }
+
         using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
         var image = HeicImage.Load(fs);
 
@@ -85,7 +97,6 @@ internal class Program
 
         using var myBitmap = CreateBitmap(pixels, width, height);
 
-        var fileName = Path.GetFileNameWithoutExtension(filePath);
         var newFilePath = Path.Combine(directory, $"{prefix}_{fileName}.png");
 
         using var resizedBitmap = new Bitmap(myBitmap, (int)(ratio * myBitmap.Width), (int)(ratio * myBitmap.Height));
@@ -104,6 +115,16 @@ internal class Program
             }
             throw;
         }
+    }
+
+    private static bool IsJpeg(string filePath)
+    {
+        using var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        Span<byte> header = stackalloc byte[3];
+        return fs.Read(header) == 3
+            && header[0] == 0xFF
+            && header[1] == 0xD8
+            && header[2] == 0xFF;
     }
 
     private static string? MoveToFailedDirectory(string filePath, string directory)
