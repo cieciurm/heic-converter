@@ -15,14 +15,14 @@ A small console utility that batch-converts Apple HEIC photos (`.heic`) to resiz
 
 - Windows
 - .NET 11 SDK/runtime
-- NuGet packages:
+- Single-file (file-based) .NET app; NuGet packages are declared at the top of `HeicConverter.cs`:
   - `Openize.HEIC`
   - `System.Drawing.Common`
 
 ## Usage
 
 ```text
-HeicConverter.ConsoleApp <directory> [ratio] [prefix]
+dotnet run HeicConverter.cs -- <directory> [ratio] [prefix]
 ```
 
 | Argument    | Required | Default | Description                                              |
@@ -34,7 +34,7 @@ HeicConverter.ConsoleApp <directory> [ratio] [prefix]
 Example:
 
 ```powershell
-dotnet run --project src/HeicConverter.ConsoleApp -- "C:\tmp" 0.25 out
+dotnet run HeicConverter.cs -- "C:\tmp" 0.25 out
 ```
 
 Produces resized `out_*.png` files in `C:\tmp`, moves any unreadable/failed files into `C:\tmp\failed`, and prints a summary with elapsed time.
@@ -55,5 +55,5 @@ Failed: 1
 ## Build
 
 ```powershell
-dotnet build HeicConverter.slnx
+dotnet build HeicConverter.cs
 ```
