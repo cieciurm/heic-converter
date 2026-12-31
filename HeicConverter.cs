@@ -1,4 +1,11 @@
-﻿using Openize.Heic.Decoder;
+﻿#:package Openize.HEIC@26.9.0
+#:package System.Drawing.Common@11.0.0
+#:property TargetFramework=net11.0-windows
+#:property ImplicitUsings=enable
+#:property Nullable=enable
+#:property PublishAot=false
+
+using Openize.Heic.Decoder;
 using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Drawing;
